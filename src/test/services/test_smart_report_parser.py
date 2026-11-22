@@ -1,3 +1,6 @@
+from datetime import date
+from pathlib import Path
+
 from src.app.services.smart_report_parser import (
     _tables,
     parse_financials,
@@ -155,3 +158,17 @@ def test_financial_parser_rejects_files_without_valid_daily_rows():
         assert "Nenhuma tabela financeira" in str(error)
     else:
         raise AssertionError("O parser deveria rejeitar um arquivo sem linhas diárias.")
+
+
+def test_financial_parser_preserves_amounts_with_currency_symbol():
+    fixtures = Path(__file__).resolve().parents[1] / "fixtures"
+    report = fixtures / "relatorio_financeiro_com_moeda.html"
+
+    rows = parse_financials(report.read_bytes())
+
+    assert len(rows) == 1
+    assert rows[0]["date"] == date(2026, 8, 1)
+    assert rows[0]["sales"] == 2000.0
+    assert rows[0]["usage"] == 1500.0
+    assert rows[0]["credits_transferred"] == 1234.50
+    assert rows[0]["system_balance"] == -250.25

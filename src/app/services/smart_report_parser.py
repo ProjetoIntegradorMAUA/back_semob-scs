@@ -145,31 +145,33 @@ def parse_passengers(content: bytes) -> list[dict]:
     return parsed
 
 
+def _financial_amount(value: str) -> float:
+    amount = re.sub(r"^\s*([+-]?)R\$\s*(?=[+-]?\d)", r"\1", value)
+    return _number(amount)
+
+
 def parse_financials(content: bytes) -> list[dict]:
+    sales_columns = {"totalvendas": "sales", "totalutilizacao": "usage"}
+    balance_columns = {
+        "creditostransferidosparacartoes": "credits_transferred",
+        "saldofinal": "system_balance",
+    }
     by_date: dict = {}
     for headers, rows in _tables(content):
-        columns = set(headers)
         index = {name: position for position, name in enumerate(headers)}
-        if {"mes", "dia", "totalvendas", "totalutilizacao"}.issubset(columns):
-            for row in rows:
-                if not row[index["dia"]].isdigit():
-                    continue
-                day = _month_day(row[index["mes"]], row[index["dia"]])
-                item = by_date.setdefault(day, {"date": day})
-                item.update(
-                    sales=_number(row[index["totalvendas"]]),
-                    usage=_number(row[index["totalutilizacao"]]),
-                )
-        elif {"mes", "dia", "creditostransferidosparacartoes", "saldofinal"}.issubset(columns):
-            for row in rows:
-                if not row[index["dia"]].isdigit():
-                    continue
-                day = _month_day(row[index["mes"]], row[index["dia"]])
-                item = by_date.setdefault(day, {"date": day})
-                item.update(
-                    credits_transferred=_number(row[index["creditostransferidosparacartoes"]]),
-                    system_balance=_number(row[index["saldofinal"]]),
-                )
+        if {"mes", "dia", *sales_columns}.issubset(index):
+            amount_columns = sales_columns
+        elif {"mes", "dia", *balance_columns}.issubset(index):
+            amount_columns = balance_columns
+        else:
+            continue
+        for row in rows:
+            if not row[index["dia"]].isdigit():
+                continue
+            day = _month_day(row[index["mes"]], row[index["dia"]])
+            item = by_date.setdefault(day, {"date": day})
+            for column, field in amount_columns.items():
+                item[field] = _financial_amount(row[index[column]])
     if not by_date:
         raise ValueError("Nenhuma tabela financeira reconhecida no arquivo.")
     return [
