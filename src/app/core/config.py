@@ -23,6 +23,13 @@ class Settings(BaseSettings):
     negative_credit_critical_amount: float = Field(default=10_000.0, ge=0)
     report_output_dir: str = "generated_reports"
     cors_origins: str = "http://localhost:3000,http://localhost:5173,http://localhost:8080"
+    smtp_host: str = ""
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = "no-reply@semob.local"
+    smtp_starttls: bool = True
+    smtp_ssl: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

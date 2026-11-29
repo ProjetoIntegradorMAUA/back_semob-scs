@@ -11,6 +11,7 @@ from src.app.repositories.hourly_operation_repository import HourlyOperationRepo
 from src.app.repositories.import_job_repository import ImportJobRepository
 from src.app.repositories.operation_repository import OperationRepository
 from src.app.repositories.passenger_repository import PassengerRepository
+from src.app.repositories.password_reset_repository import PasswordResetRepository
 from src.app.repositories.preference_repository import PreferenceRepository
 from src.app.repositories.report_repository import ReportRepository
 from src.app.repositories.user_repository import UserRepository
@@ -21,6 +22,12 @@ bearer_scheme = HTTPBearer(auto_error=False)
 
 def get_user_repository(database: Database = Depends(get_database)) -> UserRepository:
     return UserRepository(database)
+
+
+def get_password_reset_repository(
+    database: Database = Depends(get_database),
+) -> PasswordResetRepository:
+    return PasswordResetRepository(database)
 
 
 def get_operation_repository(database: Database = Depends(get_database)) -> OperationRepository:

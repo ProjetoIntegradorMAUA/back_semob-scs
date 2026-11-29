@@ -92,6 +92,25 @@ Também pode alterar o nome com `PATCH /api/v1/auth/me` e a senha com
 Trocar a senha ou executar `POST /api/v1/auth/logout-all` revoga imediatamente todos
 os tokens emitidos anteriormente para o usuário.
 
+### Recuperação de senha por e-mail
+
+Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL` e, se exigido pelo servidor,
+`SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_STARTTLS` ou `SMTP_SSL` no `.env`. Sem
+`SMTP_HOST`, a solicitação responde `503` em vez de simular um envio. O servidor
+deve oferecer TLS em ambientes de produção.
+
+`POST /api/v1/auth/password-recovery/request` recebe `{"email":"..."}` e sempre
+responde com uma mensagem genérica quando o serviço está disponível, inclusive
+para contas inexistentes. Para uma conta ativa, envia um código de seis dígitos.
+O código dura dez minutos, pode ser solicitado novamente após 60 segundos e
+aceita até cinco tentativas. Somente o resumo criptográfico do código fica no
+MongoDB; um índice TTL remove os registros expirados.
+
+`POST /api/v1/auth/password-recovery/confirm` recebe `email`, `codigo`,
+`nova_senha` e `confirmacao_senha`. A confirmação consome o código uma única vez,
+altera a senha e revoga os tokens anteriores. Os dois endpoints dispensam token
+porque atendem justamente quem perdeu o acesso.
+
 ### Saúde e prontidão
 
 `GET /health` confirma que o processo da API está funcionando sem consultar serviços
