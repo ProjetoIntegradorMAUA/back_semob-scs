@@ -7,6 +7,8 @@ def ensure_indexes(database: Database) -> None:
 
     database.users.create_index("email", unique=True)
     database.users.create_index("nome")
+    database.password_resets.create_index("email", unique=True)
+    database.password_resets.create_index("expires_at", expireAfterSeconds=0)
     database.operations.create_index(
         [("date", ASCENDING), ("line_code", ASCENDING)], unique=True
     )
