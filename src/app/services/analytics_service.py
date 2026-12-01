@@ -29,14 +29,24 @@ class AnalyticsService:
         rows = self.operations.find_range(start_date, end_date)
         system_rows = [row for row in rows if not row.get("line_code")]
         total_rows = system_rows or rows
-        km_rows = system_rows
-        if not any(
-            row.get("productive_km", 0) or row.get("deadhead_km", 0)
-            for row in km_rows
-        ):
-            # FCV reports contain trips but no mileage. Fall back to imported
-            # per-line mileage when the system-level rows have no km values.
-            km_rows = [row for row in rows if row.get("line_code")] or total_rows
+        system_km_by_day: dict[date, list[dict]] = defaultdict(list)
+        line_km_by_day: dict[date, list[dict]] = defaultdict(list)
+        for row in rows:
+            day_rows = system_km_by_day if not row.get("line_code") else line_km_by_day
+            day_rows[_date(row["date"])].append(row)
+        km_rows = []
+        for day in system_km_by_day.keys() | line_km_by_day.keys():
+            day_system_rows = system_km_by_day.get(day, [])
+            has_system_km = any(
+                row.get("productive_km", 0) or row.get("deadhead_km", 0)
+                for row in day_system_rows
+            )
+            if has_system_km:
+                km_rows.extend(day_system_rows)
+            else:
+                # FCV reports contain trips but no mileage. Use per-line km
+                # when system rows for that day have no mileage values.
+                km_rows.extend(line_km_by_day.get(day) or day_system_rows)
 
         def operation_values(items, mileage_items=None):
             scheduled = sum(item.get("scheduled_trips", 0) for item in items)

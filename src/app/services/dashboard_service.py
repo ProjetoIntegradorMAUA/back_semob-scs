@@ -22,14 +22,24 @@ class DashboardService:
 
         system_rows = [row for row in operation_rows if row.get("line_code") is None]
         total_rows = system_rows or operation_rows
-        km_rows = system_rows
-        if not any(
-            row.get("productive_km", 0) or row.get("deadhead_km", 0)
-            for row in km_rows
-        ):
-            # FCV reports contain trips but no mileage. When only those system
-            # rows exist, use the per-line mileage imported from Mensal_Linhas.
-            km_rows = [row for row in operation_rows if row.get("line_code")] or total_rows
+        system_km_by_day: dict[date, list[dict]] = {}
+        line_km_by_day: dict[date, list[dict]] = {}
+        for row in operation_rows:
+            day_rows = system_km_by_day if not row.get("line_code") else line_km_by_day
+            day_rows.setdefault(_date(row["date"]), []).append(row)
+        km_rows = []
+        for day in system_km_by_day.keys() | line_km_by_day.keys():
+            day_system_rows = system_km_by_day.get(day, [])
+            has_system_km = any(
+                row.get("productive_km", 0) or row.get("deadhead_km", 0)
+                for row in day_system_rows
+            )
+            if has_system_km:
+                km_rows.extend(day_system_rows)
+            else:
+                # FCV reports contain trips but no mileage. Use per-line km
+                # when system rows for that day have no mileage values.
+                km_rows.extend(line_km_by_day.get(day) or day_system_rows)
         daily: dict[date, dict[str, Any]] = {}
 
         def point(day: date) -> dict[str, Any]:
