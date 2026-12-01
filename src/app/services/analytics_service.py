@@ -29,12 +29,21 @@ class AnalyticsService:
         rows = self.operations.find_range(start_date, end_date)
         system_rows = [row for row in rows if not row.get("line_code")]
         total_rows = system_rows or rows
+        km_rows = system_rows
+        if not any(
+            row.get("productive_km", 0) or row.get("deadhead_km", 0)
+            for row in km_rows
+        ):
+            # FCV reports contain trips but no mileage. Fall back to imported
+            # per-line mileage when the system-level rows have no km values.
+            km_rows = [row for row in rows if row.get("line_code")] or total_rows
 
-        def operation_values(items):
+        def operation_values(items, mileage_items=None):
             scheduled = sum(item.get("scheduled_trips", 0) for item in items)
             completed = sum(item.get("completed_trips", 0) for item in items)
-            productive = sum(item.get("productive_km", 0) for item in items)
-            deadhead = sum(item.get("deadhead_km", 0) for item in items)
+            mileage_items = items if mileage_items is None else mileage_items
+            productive = sum(item.get("productive_km", 0) for item in mileage_items)
+            deadhead = sum(item.get("deadhead_km", 0) for item in mileage_items)
             return {
                 **_trip_totals(scheduled, completed),
                 "productive_km": round(productive, 2),
@@ -45,6 +54,10 @@ class AnalyticsService:
         daily_groups: dict[date, list[dict]] = defaultdict(list)
         for row in total_rows:
             daily_groups[_date(row["date"])].append(row)
+
+        daily_km_groups: dict[date, list[dict]] = defaultdict(list)
+        for row in km_rows:
+            daily_km_groups[_date(row["date"])].append(row)
 
         line_groups: dict[str, list[dict]] = defaultdict(list)
         for row in rows:
@@ -65,9 +78,9 @@ class AnalyticsService:
         return {
             "start_date": start_date,
             "end_date": end_date,
-            "totals": operation_values(total_rows),
+            "totals": operation_values(total_rows, km_rows),
             "daily": [
-                {"date": day, **operation_values(items)}
+                {"date": day, **operation_values(items, daily_km_groups[day])}
                 for day, items in sorted(daily_groups.items())
             ],
             "lines": sorted(

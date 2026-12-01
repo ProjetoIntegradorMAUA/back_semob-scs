@@ -22,6 +22,14 @@ class DashboardService:
 
         system_rows = [row for row in operation_rows if row.get("line_code") is None]
         total_rows = system_rows or operation_rows
+        km_rows = system_rows
+        if not any(
+            row.get("productive_km", 0) or row.get("deadhead_km", 0)
+            for row in km_rows
+        ):
+            # FCV reports contain trips but no mileage. When only those system
+            # rows exist, use the per-line mileage imported from Mensal_Linhas.
+            km_rows = [row for row in operation_rows if row.get("line_code")] or total_rows
         daily: dict[date, dict[str, Any]] = {}
 
         def point(day: date) -> dict[str, Any]:
@@ -42,6 +50,9 @@ class DashboardService:
             item = point(_date(row["date"]))
             item["scheduled_trips"] += row.get("scheduled_trips", 0)
             item["completed_trips"] += row.get("completed_trips", 0)
+
+        for row in km_rows:
+            item = point(_date(row["date"]))
             item["total_km"] += row.get("productive_km", 0) + row.get("deadhead_km", 0)
 
         for row in passenger_rows:
@@ -75,7 +86,7 @@ class DashboardService:
         sales = sum(row.get("sales", 0) for row in financial_rows)
         usage = sum(row.get("usage", 0) for row in financial_rows)
         total_km = sum(
-            row.get("productive_km", 0) + row.get("deadhead_km", 0) for row in total_rows
+            row.get("productive_km", 0) + row.get("deadhead_km", 0) for row in km_rows
         )
 
         return {
