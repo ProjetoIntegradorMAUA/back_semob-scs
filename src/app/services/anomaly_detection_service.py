@@ -11,7 +11,6 @@ def _date(value: date | datetime) -> date:
 
 
 class AnomalyDetectionService:
-    """Aplica regras determinísticas aos dados consolidados da operação."""
 
     def __init__(self, operations, financials, alerts, settings: Settings):
         self.operations = operations

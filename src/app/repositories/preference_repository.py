@@ -25,4 +25,4 @@ class PreferenceRepository(CrudRepository):
             upsert=True,
             return_document=ReturnDocument.AFTER,
         )
-        return serialize_document(document)  # type: ignore[return-value]
+        return serialize_document(document)

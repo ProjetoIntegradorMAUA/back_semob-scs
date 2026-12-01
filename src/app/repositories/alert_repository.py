@@ -47,7 +47,6 @@ class AlertRepository(CrudRepository):
         ]
 
     def upsert_generated(self, data: dict[str, Any]) -> bool:
-        """Persiste um alerta automático sem reabrir ocorrências já resolvidas."""
 
         now = utc_now()
         key = mongo_ready(
@@ -79,7 +78,6 @@ class AlertRepository(CrudRepository):
         end_date: date,
         active_keys: set[tuple[str, str, str]],
     ) -> int:
-        """Resolve alertas automáticos cuja anomalia não aparece mais no período."""
 
         query = date_filter(start_date, end_date)
         query["rule_code"] = {"$type": "string"}

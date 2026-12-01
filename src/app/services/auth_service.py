@@ -73,7 +73,6 @@ def authenticate_user(repository, email: str, password: str) -> dict | None:
 
 
 def verifica_senha_gera_jwt(email: str, senha: str):
-    """Compatibilidade com a rota antiga enquanto clientes migram para /api/v1."""
 
     from src.app.repositories.user_repository import _repository
 

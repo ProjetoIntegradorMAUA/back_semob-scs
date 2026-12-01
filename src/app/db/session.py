@@ -38,7 +38,6 @@ def close_database() -> None:
 
 
 class _LazyClient:
-    """Compatibilidade temporária com módulos antigos que importavam ``client``."""
 
     def __getitem__(self, name: str):
         return get_client()[name]

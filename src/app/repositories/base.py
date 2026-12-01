@@ -22,7 +22,6 @@ def object_id(value: str) -> ObjectId | None:
 
 
 def mongo_ready(value: Any) -> Any:
-    """Converte ``date`` para o tipo BSON datetime sem alterar datetimes existentes."""
 
     if isinstance(value, datetime):
         return value
@@ -44,7 +43,7 @@ class CrudRepository:
         document = mongo_ready({**data, "created_at": now, "updated_at": now})
         result = self.collection.insert_one(document)
         document["_id"] = result.inserted_id
-        return serialize_document(document)  # type: ignore[return-value]
+        return serialize_document(document)
 
     def get(self, document_id: str) -> dict[str, Any] | None:
         identifier = object_id(document_id)

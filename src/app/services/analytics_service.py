@@ -17,7 +17,6 @@ def _trip_totals(scheduled: int, completed: int) -> dict[str, int | float]:
 
 
 class AnalyticsService:
-    """Agrega os contratos consumidos pelas telas analíticas do Flutter."""
 
     def __init__(self, operations, passengers, financials, hourly_operations):
         self.operations = operations
@@ -44,8 +43,6 @@ class AnalyticsService:
             if has_system_km:
                 km_rows.extend(day_system_rows)
             else:
-                # FCV reports contain trips but no mileage. Use per-line km
-                # when system rows for that day have no mileage values.
                 km_rows.extend(line_km_by_day.get(day) or day_system_rows)
 
         def operation_values(items, mileage_items=None):

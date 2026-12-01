@@ -3,7 +3,6 @@ from pymongo.database import Database
 
 
 def ensure_indexes(database: Database) -> None:
-    """Cria índices idempotentes usados pelas consultas e pelos upserts."""
 
     database.users.create_index("email", unique=True)
     database.users.create_index("nome")

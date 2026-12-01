@@ -37,8 +37,6 @@ class DashboardService:
             if has_system_km:
                 km_rows.extend(day_system_rows)
             else:
-                # FCV reports contain trips but no mileage. Use per-line km
-                # when system rows for that day have no mileage values.
                 km_rows.extend(line_km_by_day.get(day) or day_system_rows)
         daily: dict[date, dict[str, Any]] = {}
 

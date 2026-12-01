@@ -84,12 +84,14 @@ def confirm_password_recovery(
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
-@router.get("/me", response_model=UserResponse)
+@router.get(
+    "/me",
+    response_model=UserResponse,
+    description="Retorna o perfil associado ao token sem expor o hash da senha.",
+)
 def get_authenticated_user(
     user: Annotated[dict, Depends(get_current_user)],
 ):
-    """Retorna o perfil associado ao token sem expor o hash da senha."""
-
     return _public_user(user)
 
 

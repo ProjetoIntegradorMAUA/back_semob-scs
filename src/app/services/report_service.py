@@ -21,7 +21,6 @@ CONTENT_TYPES = {
     ReportFormat.PDF: "application/pdf",
 }
 
-# Nomes legíveis em português para os campos persistidos pela API.
 _COLUMN_LABELS = {
     "date": "Data",
     "day": "Dia",

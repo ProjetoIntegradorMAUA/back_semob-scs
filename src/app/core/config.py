@@ -5,7 +5,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Configuração carregada do ambiente e, opcionalmente, do arquivo .env."""
 
     app_name: str = "SEMOB-SCS API"
     app_version: str = "1.0.0"

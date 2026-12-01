@@ -186,7 +186,6 @@ def parse_financials(content: bytes) -> list[dict]:
 
 
 def parse_operation_lines(content: bytes) -> list[dict]:
-    """Importa o relatório de quilometragem e viagens diárias por linha."""
 
     headers, rows = _matching_table(content, {"data", "linha", "kmtotal", "nrviagens"})
     index = {name: position for position, name in enumerate(headers)}
@@ -212,7 +211,6 @@ def parse_operation_lines(content: bytes) -> list[dict]:
 
 
 def parse_operation_fcv(content: bytes) -> list[dict]:
-    """Importa viagens programadas/realizadas e as três faixas do FCV."""
 
     required = {
         "data",
@@ -259,7 +257,6 @@ def _hour(value: str) -> int:
 
 
 def parse_hourly_operations(content: bytes) -> list[dict]:
-    """Importa oferta por hora, consolidada ou detalhada por linha."""
 
     headers, rows = _matching_table(content, {"data", "fxhor", "nrveiculos", "nrviagens"})
     index = {name: position for position, name in enumerate(headers)}
