@@ -21,6 +21,71 @@ CONTENT_TYPES = {
     ReportFormat.PDF: "application/pdf",
 }
 
+# Nomes legíveis em português para os campos persistidos pela API.
+_COLUMN_LABELS = {
+    "date": "Data",
+    "day": "Dia",
+    "line_id": "Identificador da linha",
+    "line_code": "Linha",
+    "line_name": "Linha",
+    "route": "Rota",
+    "scheduled_trips": "Viagens programadas",
+    "completed_trips": "Viagens realizadas",
+    "cancelled_trips": "Viagens canceladas",
+    "vehicles_operated": "Veículos em operação",
+    "max_vehicles_in_service": "Máximo de veículos em serviço",
+    "productive_km": "Quilometragem produtiva",
+    "deadhead_km": "Quilometragem ociosa",
+    "total_km": "Quilometragem total",
+    "morning_scheduled": "Viagens programadas pela manhã",
+    "morning_completed": "Viagens realizadas pela manhã",
+    "afternoon_scheduled": "Viagens programadas à tarde",
+    "afternoon_completed": "Viagens realizadas à tarde",
+    "night_scheduled": "Viagens programadas à noite",
+    "night_completed": "Viagens realizadas à noite",
+    "passengers": "Passageiros",
+    "passenger_count": "Quantidade de passageiros",
+    "fare_gate": "Passageiros pela catraca",
+    "prepaid": "Passageiros com crédito antecipado",
+    "non_paying": "Passageiros não pagantes",
+    "paying_passengers": "Passageiros pagantes",
+    "non_paying_passengers": "Passageiros não pagantes",
+    "revenue": "Receita",
+    "sales": "Vendas",
+    "usage": "Créditos utilizados",
+    "credits_transferred": "Créditos transferidos",
+    "system_balance": "Saldo do sistema",
+    "circulating_credit": "Crédito circulante",
+    "cost": "Custo",
+    "expenses": "Despesas",
+    "amount": "Valor",
+    "category": "Categoria",
+    "description": "Descrição",
+    "status": "Status",
+    "type": "Tipo",
+    "created_at": "Criado em",
+    "updated_at": "Atualizado em",
+    "vehicle_id": "Identificador do veículo",
+    "vehicle": "Veículo",
+    "alerts": "Alertas",
+    "open_alerts": "Alertas em aberto",
+    "severity": "Gravidade",
+    "rule_code": "Regra",
+    "metric": "Indicador",
+    "observed_value": "Valor observado",
+    "expected_value": "Valor esperado",
+    "source": "Origem dos dados",
+    "completion_rate": "Índice de cumprimento",
+    "missing_trips": "Viagens não realizadas",
+    "sem_dados": "Sem dados",
+}
+
+
+def _rotular_coluna(column: str) -> str:
+    if column in _COLUMN_LABELS:
+        return _COLUMN_LABELS[column]
+    return " ".join(part.capitalize() for part in column.replace("-", "_").split("_"))
+
 
 def _plain(value: Any) -> Any:
     if isinstance(value, (date, datetime)):
@@ -63,8 +128,15 @@ class ReportService:
             ReportFormat.XLSX: self._xlsx,
             ReportFormat.PDF: lambda values: self._pdf(title, values),
         }[report_format](normalized)
+        title_slug = {
+            ReportType.OPERATIONS: "operacao_da_frota",
+            ReportType.PASSENGERS: "analise_de_passageiros",
+            ReportType.FINANCIALS: "indicadores_financeiros",
+            ReportType.ALERTS: "alertas_operacionais",
+            ReportType.CONSOLIDATED: "consolidado_semob_scs",
+        }.get(report_type, "relatorio_semob_scs")
         file_name = (
-            f"{report_type.value}-{start_date.isoformat()}-{end_date.isoformat()}-"
+            f"relatorio_{title_slug}_{start_date.isoformat()}_{end_date.isoformat()}-"
             f"{report_id}.{report_format.value}"
         )
         self.output_dir.mkdir(parents=True, exist_ok=True)
@@ -106,10 +178,11 @@ class ReportService:
 
     def _csv(self, rows: list[dict[str, Any]]) -> bytes:
         columns = self._columns(rows)
+        labels = [_rotular_coluna(column) for column in columns]
         stream = StringIO(newline="")
-        writer = csv.DictWriter(stream, fieldnames=columns, delimiter=";")
-        writer.writeheader()
-        writer.writerows(rows)
+        writer = csv.writer(stream, delimiter=";")
+        writer.writerow(labels)
+        writer.writerows([[row.get(column, "") for column in columns] for row in rows])
         return stream.getvalue().encode("utf-8-sig")
 
     def _xlsx(self, rows: list[dict[str, Any]]) -> bytes:
@@ -117,7 +190,7 @@ class ReportService:
         workbook = Workbook()
         sheet = workbook.active
         sheet.title = "SEMOB-SCS"
-        sheet.append(columns)
+        sheet.append([_rotular_coluna(column) for column in columns])
         for cell in sheet[1]:
             cell.font = Font(bold=True, color="FFFFFF")
             cell.fill = PatternFill("solid", fgColor="273469")
@@ -134,6 +207,7 @@ class ReportService:
 
     def _pdf(self, title: str, rows: list[dict[str, Any]]) -> bytes:
         columns = self._columns(rows)[:10]
+        labels = [_rotular_coluna(column) for column in columns]
         stream = BytesIO()
         document = SimpleDocTemplate(
             stream,
@@ -144,7 +218,7 @@ class ReportService:
             bottomMargin=24,
         )
         styles = getSampleStyleSheet()
-        data = [columns]
+        data = [labels]
         data.extend(
             [[str(row.get(column, ""))[:60] for column in columns] for row in rows[:1000]]
         )
